@@ -1,0 +1,65 @@
+name: Scan Backtest (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sample = 試跑；full = 全市場（數小時，請週末跑，可重跑續抓）'
+        type: choice
+        options: [sample, full]
+        default: sample
+      sample_size:
+        description: '試跑檔數'
+        default: '50'
+      start:
+        description: '第一個訊號日 YYYY-MM-DD'
+        default: '2022-01-01'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-backtest
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore data cache
+        uses: actions/cache/restore@v5
+        with:
+          path: data/scan_cache
+          key: scan-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: scan-
+      - name: Run
+        run: |
+          if [ "$MODE" = "full" ]; then
+            python -u tools/scan_backtest.py --full --start "$START"
+          else
+            python -u tools/scan_backtest.py --sample "$SAMPLE" --start "$START"
+          fi
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          SAMPLE: ${{ inputs.sample_size }}
+          START: ${{ inputs.start }}
+      - name: Save data cache
+        if: ${{ always() && hashFiles('data/scan_cache/**') != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: data/scan_cache
+          key: scan-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload result
+        if: ${{ hashFiles('site_scan/**') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-backtest
+          path: site_scan

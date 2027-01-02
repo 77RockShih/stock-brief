@@ -5,3 +5,5 @@ __pycache__/
 site/
 data/*.mock.csv
 data/intraday_sent.txt
+data/scan_cache/
+site_scan/

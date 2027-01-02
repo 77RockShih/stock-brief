@@ -22,6 +22,7 @@ src/private.py       持有人私訊版（持股權重、集中度、損益）�
 src/claude_api.py    Claude tool use 共用呼叫（含重試）
 tools/intraday.py    盤中破支撐提醒（證交所 MIS 即時報價）
 tools/backtest.py    回測各 stance 在 1／5／20 日後的相對大盤報酬與勝率
+tools/scan_backtest.py  全市場訊號回測（月營收創高、大盤急跌止穩、個股回檔）；Actions 手動觸發
 tools/get_user_id.py 一次性工具：本機接收 LINE webhook 取得 user ID
 src/report.py        LINE 訊息 + Plotly dashboard
 src/notify.py        LINE 推播
@@ -42,6 +43,7 @@ FINMIND_TOKEN=xxx python main.py --no-notify   # 真實資料
 
 - 每天的判斷會 append 到 `data/advice_history.csv`，由 workflow commit 回 repo（所以本機改 code 前請先 `git pull`）。
 - 回測：`FINMIND_TOKEN=xxx python tools/backtest.py`（`--source all|rule` 可對照規則判斷；`--mock` 不連網測試）。
+- 全市場訊號回測：Actions → **Scan Backtest (manual)** → Run workflow。先選 `sample` 試跑，結果裡「官方股價抽查」兩個市場都是 ✅ 再選 `full`；全市場要數小時，時間到會存快取，同樣設定再跑一次會續抓。本機可用 `python tools/scan_backtest.py --mock` 測試。
 - 每週一晨報最後一行是上週 AI 判斷的隔日命中率。週五的判斷要等週一收盤才能驗證，會算在下一次。
 
 ## 準時送達：外部觸發（建議）
